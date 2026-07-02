@@ -33,6 +33,10 @@ inputs:
   alias:
     description: Alias for the org.
     required: false
+  step-summary:
+    description: Write a result section to the GitHub Actions job summary. Set to false to avoid collisions with a custom workflow summary.
+    required: false
+    default: 'true'
 
 outputs:
   username:
@@ -59,6 +63,7 @@ runs:
         SET_DEFAULT_DEV_HUB: ${{ inputs.set-default-dev-hub }}
         SET_DEFAULT: ${{ inputs.set-default }}
         ALIAS: ${{ inputs.alias }}
+        STEP_SUMMARY: ${{ inputs.step-summary }}
       run: |
         set -euo pipefail
 
@@ -105,8 +110,29 @@ runs:
           org_info=$(sf org display --json)
         fi
 
+        username=$(echo "$org_info" | jq -r '.result.username')
+        org_id=$(echo "$org_info" | jq -r '.result.id')
+        instance_url=$(echo "$org_info" | jq -r '.result.instanceUrl')
+
         {
-          echo "username=$(echo "$org_info" | jq -r '.result.username')"
-          echo "org-id=$(echo "$org_info" | jq -r '.result.id')"
-          echo "instance-url=$(echo "$org_info" | jq -r '.result.instanceUrl')"
+          echo "username=$username"
+          echo "org-id=$org_id"
+          echo "instance-url=$instance_url"
         } >> "$GITHUB_OUTPUT"
+
+        echo "✅ Successfully logged in to Salesforce org: $username"
+
+        # Append a self-contained section to the job summary. The leading and
+        # trailing blank lines keep this block cleanly separated from sections
+        # added by other steps/actions, regardless of their order or count.
+        if [[ "$STEP_SUMMARY" == "true" ]]; then
+          {
+            echo ""
+            echo "### 🔐 Logged in to Salesforce org"
+            echo ""
+            echo "- **Username:** \`$username\`"
+            echo "- **Org ID:** \`$org_id\`"
+            echo "- **Instance URL:** $instance_url"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi

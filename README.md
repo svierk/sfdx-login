@@ -93,6 +93,7 @@ Provide **either** `sfdx-url` (SFDX Auth URL flow) **or** the `client-id` / `jwt
 | `set-default-dev-hub` | no       | `false` | Set the authenticated org as the default Dev Hub.                                            |
 | `set-default`         | no       | `true`  | Set the authenticated org as the default that all org-related commands run against.          |
 | `alias`               | no       |         | Alias for the org.                                                                           |
+| `step-summary`        | no       | `true`  | Write a result section to the GitHub Actions [job summary](https://docs.github.com/en/actions/using-workflows/workflow-commands-for-github-actions#adding-a-job-summary). Set to `false` to avoid collisions with a custom workflow summary. |
 
 ## Outputs
 
