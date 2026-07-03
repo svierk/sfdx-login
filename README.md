@@ -75,10 +75,12 @@ jobs:
         with:
           client-id: ${{ secrets.SFDX_CONSUMER_KEY }}
           jwt-secret-key: ${{ secrets.SFDX_JWT_SECRET_KEY }}
-          username: ${{ secrets.SFDX_USERNAME }}
+          username: ${{ vars.SFDX_USERNAME }}
 ```
 
 The SF CLI in this example workflow is installed via the action [sfdx-cli-setup](https://github.com/svierk/sfdx-cli-setup).
+
+> **Note:** The `username` is passed as a [configuration variable](https://docs.github.com/en/actions/learn-github-actions/variables) (`vars.*`) rather than a secret. A Salesforce username is not a credential on its own — the actual secrets are the app's consumer key and the private key. GitHub automatically redacts any value that comes from `secrets.*` as `***` in **all** logs and in the job summary, so storing the username as a secret would cause the action output (and the SF CLI's own `Successfully authorized …` line) to display `***` instead of the real username. If you intentionally want the username hidden, keep it in `secrets.*` and the `***` masking is expected behaviour.
 
 ## Inputs
 
