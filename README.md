@@ -8,13 +8,13 @@ This repository implements a simple GitHub composite action that allows logging 
 
 To be able to log in with an SFDX Auth URL, you must first generate it. The easiest option to achieve this is to redirect the output of the following command for an already authorized org to a JSON file like:
 
-```
+```bash
 sf org display --target-org my-org --verbose --json > authFile.json
 ```
 
 The resulting JSON file contains the URL in the "sfdxAuthUrl" property of the "result" object. Since we need the _authFile.json_ contents for the login action, but saving raw JSON inputs in GitHub secrets is known to cause problems, we perform an additional step and encode the contents as a Base64 string to avoid headaches like:
 
-```
+```bash
 cat authFile.json | base64
 ```
 
@@ -22,14 +22,14 @@ We then only have to store the Base64 string received in a GitHub action secret,
 
 In a GitHub workflow, the use of the action after the initial checkout step and the installation of the SF CLI could then look like this:
 
-```
+```yaml
 jobs:
   validation:
     name: Validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install SF CLI
         uses: svierk/sfdx-cli-setup@main
@@ -58,14 +58,14 @@ The following three parameters must be passed to the login action:
 
 In a GitHub workflow, the use of the action after the initial checkout step and the installation of the SF CLI could then look like this:
 
-```
+```yaml
 jobs:
   validation:
     name: Validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install SF CLI
         uses: svierk/sfdx-cli-setup@main
