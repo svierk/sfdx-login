@@ -23,19 +23,25 @@ We then only have to store the Base64 string received in a GitHub action secret,
 In a GitHub workflow, the use of the action after the initial checkout step and the installation of the SF CLI could then look like this:
 
 ```yaml
+# Least-privilege token: this job only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   validation:
     name: Validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false # don't leave the GITHUB_TOKEN in .git/config for later steps
 
       - name: Install SF CLI
-        uses: svierk/sfdx-cli-setup@main
-        
+        uses: svierk/sfdx-cli-setup@v1.1.3
+
       - name: Salesforce Org Login
-        uses: svierk/sfdx-login@main
+        uses: svierk/sfdx-login@v1.4.2
         with:
           sfdx-url: ${{ secrets.SFDX_AUTH_URL }}
           alias: awesome-org
@@ -59,19 +65,25 @@ The following three parameters must be passed to the login action:
 In a GitHub workflow, the use of the action after the initial checkout step and the installation of the SF CLI could then look like this:
 
 ```yaml
+# Least-privilege token: this job only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   validation:
     name: Validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false # don't leave the GITHUB_TOKEN in .git/config for later steps
 
       - name: Install SF CLI
-        uses: svierk/sfdx-cli-setup@main
-        
+        uses: svierk/sfdx-cli-setup@v1.1.3
+
       - name: Salesforce Org Login
-        uses: svierk/sfdx-login@main
+        uses: svierk/sfdx-login@v1.4.2
         with:
           client-id: ${{ secrets.SFDX_CONSUMER_KEY }}
           jwt-secret-key: ${{ secrets.SFDX_JWT_SECRET_KEY }}
@@ -110,13 +122,18 @@ After a successful login the action exposes details of the authenticated org so 
 ```yaml
 - name: Salesforce Org Login
   id: login
-  uses: svierk/sfdx-login@main
+  uses: svierk/sfdx-login@v1.4.2
   with:
     sfdx-url: ${{ secrets.SFDX_AUTH_URL }}
     alias: awesome-org
 
+# Outputs are consumed as environment variables instead of being interpolated
+# into the script itself - "${{ ... }}" would be pasted into the shell verbatim.
 - name: Show authenticated org
-  run: echo "Logged in as ${{ steps.login.outputs.username }} (${{ steps.login.outputs.instance-url }})"
+  env:
+    ORG_USERNAME: ${{ steps.login.outputs.username }}
+    ORG_INSTANCE_URL: ${{ steps.login.outputs.instance-url }}
+  run: echo "Logged in as $ORG_USERNAME ($ORG_INSTANCE_URL)"
 ```
 
 ## Security
@@ -124,6 +141,22 @@ After a successful login the action exposes details of the authenticated org so 
 Credentials are passed to the underlying CLI commands via environment variables instead of being interpolated into the shell script, which avoids leaking them into the rendered command and prevents command injection.
 
 The temporary `authFile.json` file created during the SFDX Auth URL flow is removed automatically when the step finishes, even if the login fails. For the JWT flow, the private key is written to a `server.key` file in the runner's temporary directory (`$RUNNER_TEMP`) with `600` permissions and is intentionally kept for the duration of the job. This is required because the Salesforce CLI stores the key's path in the auth record and re-reads it on every JWT token refresh — for example when a later step runs `sf org create scratch`, deploys metadata, or deletes the org. Removing the key right after login would cause those steps to fail with `ENOENT: no such file or directory ... server.key`. The key never persists beyond the job: GitHub-hosted runners are destroyed afterward, and `$RUNNER_TEMP` is cleared between jobs on self-hosted runners.
+
+### Versioning
+
+Every `uses:` reference in the examples above is **pinned to an exact release tag**, e.g. `svierk/sfdx-login@v1.4.2`. Do the same in your own pipelines:
+
+- **Never reference a mutable ref** such as `@main` or `@v1`. It runs whatever code sits on that branch/tag at run time — with access to your org credentials — so a compromised or re-pointed ref would run unnoticed.
+- **Good — pin to an exact release tag** (`@v1.4.2`). Readable, concrete, and bumped through reviewed pull requests.
+- **Strictest — pin to a full-length commit SHA** with the version as a trailing comment. A SHA can never be re-pointed by the publisher; the cost is readability. Worth it for actions from publishers you don't control.
+- **Enable [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot) for `github-actions`** in the repository that hosts your workflows so those pins are bumped for you instead of silently ageing.
+
+### Recommendations for the calling workflow
+
+- **Least-privilege `GITHUB_TOKEN`** — declare a `permissions:` block granting only what the job needs (`contents: read` in most cases).
+- **`persist-credentials: false` on checkout** — the token is not written to `.git/config`, so later steps (SF CLI, third-party actions) cannot reuse it.
+- **Reference secrets and step outputs as environment variables** (`"$ORG_USERNAME"`) in `run:` scripts, never by interpolating `${{ ... }}` into the script itself — that would allow command injection and can leak values into the log.
+- **Validate pull requests with `pull_request`, never `pull_request_target`** — the latter runs with the base repository's secrets, which would let a fork execute its own code against your org.
 
 
 ## References

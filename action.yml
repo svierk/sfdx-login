@@ -97,7 +97,9 @@ runs:
           sf org login sfdx-url --sfdx-url-file "authFile.json" "${args[@]}"
         else
           echo "Log in to Salesforce org using JSON web token (JWT)..."
-          echo "$JWT_SECRET_KEY" > "$KEY_FILE"
+          # umask in a subshell so the key is never readable by others, not even
+          # for the moment between creating the file and chmod'ing it.
+          (umask 077 && echo "$JWT_SECRET_KEY" > "$KEY_FILE")
           chmod 600 "$KEY_FILE"
           sf org login jwt --client-id "$CLIENT_ID" --jwt-key-file "$KEY_FILE" --username "$USERNAME" "${args[@]}"
         fi
