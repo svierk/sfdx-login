@@ -38,10 +38,10 @@ jobs:
           persist-credentials: false # don't leave the GITHUB_TOKEN in .git/config for later steps
 
       - name: Install SF CLI
-        uses: svierk/sfdx-cli-setup@v1.1.3
+        uses: svierk/sfdx-cli-setup@v1.2.0
 
       - name: Salesforce Org Login
-        uses: svierk/sfdx-login@v1.4.2
+        uses: svierk/sfdx-login@v1.4.3
         with:
           sfdx-url: ${{ secrets.SFDX_AUTH_URL }}
           alias: awesome-org
@@ -80,10 +80,10 @@ jobs:
           persist-credentials: false # don't leave the GITHUB_TOKEN in .git/config for later steps
 
       - name: Install SF CLI
-        uses: svierk/sfdx-cli-setup@v1.1.3
+        uses: svierk/sfdx-cli-setup@v1.2.0
 
       - name: Salesforce Org Login
-        uses: svierk/sfdx-login@v1.4.2
+        uses: svierk/sfdx-login@v1.4.3
         with:
           client-id: ${{ secrets.SFDX_CONSUMER_KEY }}
           jwt-secret-key: ${{ secrets.SFDX_JWT_SECRET_KEY }}
@@ -122,7 +122,7 @@ After a successful login the action exposes details of the authenticated org so 
 ```yaml
 - name: Salesforce Org Login
   id: login
-  uses: svierk/sfdx-login@v1.4.2
+  uses: svierk/sfdx-login@v1.4.3
   with:
     sfdx-url: ${{ secrets.SFDX_AUTH_URL }}
     alias: awesome-org
@@ -147,7 +147,7 @@ The temporary `authFile.json` file created during the SFDX Auth URL flow is remo
 Every `uses:` reference in the examples above is **pinned to an exact release tag**, e.g. `svierk/sfdx-login@v1.4.2`. Do the same in your own pipelines:
 
 - **Never reference a mutable ref** such as `@main` or `@v1`. It runs whatever code sits on that branch/tag at run time — with access to your org credentials — so a compromised or re-pointed ref would run unnoticed.
-- **Good — pin to an exact release tag** (`@v1.4.2`). Readable, concrete, and bumped through reviewed pull requests.
+- **Good — pin to an exact release tag** (`@v1.4.3`). Readable, concrete, and bumped through reviewed pull requests.
 - **Strictest — pin to a full-length commit SHA** with the version as a trailing comment. A SHA can never be re-pointed by the publisher; the cost is readability. Worth it for actions from publishers you don't control.
 - **Enable [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot) for `github-actions`** in the repository that hosts your workflows so those pins are bumped for you instead of silently ageing.
 
